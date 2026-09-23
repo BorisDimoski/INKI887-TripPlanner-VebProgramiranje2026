@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+**/.env
+.env
+.git
+client/dist
+tmp
+test-results
+playwright-report
+tests
+docs
+server/test
