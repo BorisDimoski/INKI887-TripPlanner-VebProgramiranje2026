@@ -1,0 +1,20 @@
+$kind: http-request
+name: 08 · Невалидна адреса за обновување лозинка
+description: Форматот се проверува пред испраќање порака.
+url: "{{baseUrl}}/auth/forgot-password"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "nevalidna-adresa"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: pm.test('HTTP 400', function () { pm.response.to.have.status(400); });
+    language: text/javascript
+order: 8000

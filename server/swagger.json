@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Pateka REST API",
+    "title": "REST API за Патека",
     "version": "1.0.0",
-    "description": "MERN university project. Dates use YYYY-MM-DD; amounts use EUR. Protected operations return 401/403; validation errors return 400."
+    "description": "Универзитетски MERN проект. Датумите се во формат YYYY-MM-DD, а износите се во евра (EUR). За заштитените операции, 401 означува дека е потребна најава, а 403 дека корисникот нема дозвола. Невалидниот внес враќа 400."
   },
   "servers": [
     {
@@ -84,9 +84,42 @@
           },
           "password": {
             "type": "string",
+            "format": "password",
             "minLength": 8,
             "maxLength": 72,
-            "description": "At least one Latin letter and one digit"
+            "description": "Најмалку една латинична буква и една цифра. Најмногу 72 бајти во UTF-8."
+          }
+        }
+      },
+      "ForgotPassword": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        }
+      },
+      "ResetPassword": {
+        "type": "object",
+        "required": [
+          "token",
+          "password"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 72,
+            "description": "Најмалку една латинична буква и една цифра. Најмногу 72 бајти во UTF-8."
           }
         }
       },
@@ -244,11 +277,221 @@
     }
   },
   "paths": {
+    "/profile/avatar": {
+      "get": {
+        "summary": "Читање на сопствената профилна слика",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешно барање"
+          }
+        }
+      },
+      "put": {
+        "summary": "Промена на сопствената профилна слика",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешно барање"
+          }
+        }
+      }
+    },
+    "/users/{userId}/avatar": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "userId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Приказ на јавната профилна слика",
+        "responses": {
+          "200": {
+            "description": "Успешно барање"
+          }
+        }
+      }
+    },
+    "/admin/profiles/{userId}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "userId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Преглед на профил од администратор",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешно барање"
+          }
+        }
+      }
+    },
+    "/admin/profiles/{userId}/promote": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "userId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Доделување администраторска улога",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешно барање"
+          }
+        }
+      }
+    },
+    "/trips/{tripId}/photos": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "tripId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Галерија на достапно патување",
+        "responses": {
+          "200": {
+            "description": "Успешно барање"
+          }
+        }
+      },
+      "post": {
+        "summary": "Додавање фотографија во галеријата",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Успешно барање"
+          }
+        }
+      }
+    },
+    "/trips/{tripId}/photos/{photoId}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "tripId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "path",
+          "name": "photoId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "delete": {
+        "summary": "Бришење фотографија од галеријата",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Успешно барање"
+          }
+        }
+      }
+    },
     "/auth/register": {
       "post": {
-        "summary": "Register a user (role is always user)",
+        "summary": "Регистрација на корисник со почетна улога user",
         "tags": [
-          "Authentication"
+          "Најава и регистрација"
         ],
         "requestBody": {
           "required": true,
@@ -262,22 +505,22 @@
         },
         "responses": {
           "201": {
-            "description": "JWT token and user"
+            "description": "JWT и податоци за корисникот"
           },
           "400": {
-            "description": "Invalid input"
+            "description": "Невалиден внес"
           },
           "409": {
-            "description": "Email already registered"
+            "description": "Веќе постои сметка со оваа адреса за е-пошта"
           }
         }
       }
     },
     "/auth/login": {
       "post": {
-        "summary": "Sign in",
+        "summary": "Најава",
         "tags": [
-          "Authentication"
+          "Најава и регистрација"
         ],
         "requestBody": {
           "required": true,
@@ -291,17 +534,75 @@
         },
         "responses": {
           "200": {
-            "description": "JWT token and user"
+            "description": "JWT и податоци за корисникот"
           },
           "401": {
-            "description": "Incorrect credentials"
+            "description": "Неточни податоци за најава"
+          }
+        }
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "summary": "Испраќа еднократен линк до е-поштата на регистрирана сметка",
+        "tags": [
+          "Најава и регистрација"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Иста порака за сите валидни адреси"
+          },
+          "400": {
+            "description": "Невалидна адреса за е-пошта"
+          },
+          "429": {
+            "description": "Премногу барања"
+          }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "summary": "Нова лозинка со последниот еднократен линк (важи 30 минути)",
+        "tags": [
+          "Најава и регистрација"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Лозинката е променета и старите сесии се завршени"
+          },
+          "400": {
+            "description": "Невалиден внес или неважечки линк"
+          },
+          "429": {
+            "description": "Премногу обиди"
           }
         }
       }
     },
     "/auth/me": {
       "get": {
-        "summary": "Current user",
+        "summary": "Податоци за најавениот корисник",
         "security": [
           {
             "bearerAuth": []
@@ -309,19 +610,19 @@
         ],
         "responses": {
           "200": {
-            "description": "User profile"
+            "description": "Кориснички профил"
           },
           "401": {
-            "description": "Authentication required"
+            "description": "Потребна е најава"
           }
         }
       }
     },
     "/trips": {
       "get": {
-        "summary": "Public and accessible trips (maximum 200)",
+        "summary": "Преглед на достапните патувања (до 200 резултати)",
         "tags": [
-          "Trips"
+          "Патувања"
         ],
         "parameters": [
           {
@@ -330,7 +631,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Title or destination"
+            "description": "Наслов или дестинација"
           },
           {
             "in": "query",
@@ -342,14 +643,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Trip list"
+            "description": "Список на патувања"
           }
         }
       },
       "post": {
-        "summary": "Create a trip",
+        "summary": "Создавање патување",
         "tags": [
-          "Trips"
+          "Патувања"
         ],
         "security": [
           {
@@ -368,10 +669,10 @@
         },
         "responses": {
           "201": {
-            "description": "Trip created"
+            "description": "Патувањето е создадено"
           },
           "400": {
-            "description": "Invalid input"
+            "description": "Невалиден внес"
           }
         }
       }
@@ -383,23 +684,23 @@
         }
       ],
       "get": {
-        "summary": "Trip with activities, expenses and comments",
+        "summary": "Преглед на патувањето со активности, трошоци и коментари",
         "tags": [
-          "Trips"
+          "Патувања"
         ],
         "responses": {
           "200": {
-            "description": "Trip detail"
+            "description": "Детали за патувањето"
           },
           "404": {
-            "description": "Missing or inaccessible trip"
+            "description": "Патувањето не постои или е недостапно"
           }
         }
       },
       "put": {
-        "summary": "Update trip (owner or administrator)",
+        "summary": "Уредување патување (сопственик или администратор)",
         "tags": [
-          "Trips"
+          "Патувања"
         ],
         "security": [
           {
@@ -418,17 +719,17 @@
         },
         "responses": {
           "200": {
-            "description": "Updated"
+            "description": "Записот е ажуриран"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Пристапот е одбиен"
           }
         }
       },
       "delete": {
-        "summary": "Delete trip and dependent records (owner or administrator)",
+        "summary": "Бришење на патувањето и поврзаните записи (сопственик или администратор)",
         "tags": [
-          "Trips"
+          "Патувања"
         ],
         "security": [
           {
@@ -437,19 +738,19 @@
         ],
         "responses": {
           "204": {
-            "description": "Deleted"
+            "description": "Записот е избришан"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Пристапот е одбиен"
           }
         }
       }
     },
     "/weather": {
       "get": {
-        "summary": "Seven-day forecast from Open-Meteo (not a forecast for arbitrary travel dates)",
+        "summary": "Прогноза од Open-Meteo за следните седум дена, независно од датумите на патувањето",
         "tags": [
-          "Weather"
+          "Временска прогноза"
         ],
         "parameters": [
           {
@@ -464,20 +765,20 @@
         ],
         "responses": {
           "200": {
-            "description": "Resolved place and daily forecast"
+            "description": "Пронајдено место и прогноза по денови"
           },
           "404": {
-            "description": "City not found"
+            "description": "Градот не е пронајден"
           },
           "502": {
-            "description": "External service unavailable"
+            "description": "Услугата за временска прогноза е недостапна"
           }
         }
       }
     },
     "/admin/users": {
       "get": {
-        "summary": "List users (administrator only)",
+        "summary": "Преглед на корисници (само за администратор)",
         "security": [
           {
             "bearerAuth": []
@@ -485,7 +786,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Users without password hashes"
+            "description": "Список на корисници без хешираните лозинки"
           }
         }
       }
@@ -497,7 +798,7 @@
         }
       ],
       "put": {
-        "summary": "Change name and role (administrator only)",
+        "summary": "Промена на името и улогата на корисникот (само за администратор)",
         "security": [
           {
             "bearerAuth": []
@@ -539,12 +840,12 @@
         },
         "responses": {
           "200": {
-            "description": "Updated user"
+            "description": "Ажуриран кориснички профил"
           }
         }
       },
       "delete": {
-        "summary": "Delete user and dependent records (administrator only)",
+        "summary": "Бришење на корисникот и поврзаните записи (само за администратор)",
         "security": [
           {
             "bearerAuth": []
@@ -552,14 +853,14 @@
         ],
         "responses": {
           "204": {
-            "description": "Deleted"
+            "description": "Записот е избришан"
           }
         }
       }
     },
     "/db": {
       "delete": {
-        "summary": "Clear all six collections including accounts (requires DB tools key)",
+        "summary": "Празнење на сите шест колекции, вклучително и корисничките сметки (потребен е клуч за алатката)",
         "security": [
           {
             "dbKey": []
@@ -567,15 +868,15 @@
         ],
         "responses": {
           "200": {
-            "description": "Database cleared"
+            "description": "Базата е испразнета"
           },
           "403": {
-            "description": "Invalid key or disabled tools"
+            "description": "Клучот е невалиден или алатката е исклучена"
           }
         }
       },
       "post": {
-        "summary": "Seed an empty database (requires DB tools key)",
+        "summary": "Внесување почетни податоци во празна база (потребен е клуч за алатката)",
         "security": [
           {
             "dbKey": []
@@ -583,10 +884,10 @@
         ],
         "responses": {
           "201": {
-            "description": "Seed complete"
+            "description": "Почетните податоци се внесени"
           },
           "409": {
-            "description": "Database not empty"
+            "description": "Базата веќе содржи податоци"
           }
         }
       }
@@ -598,7 +899,7 @@
         }
       ],
       "post": {
-        "summary": "Create Activity (comments require login; others require owner or admin)",
+        "summary": "Додавање активност (сопственик на патувањето или администратор)",
         "security": [
           {
             "bearerAuth": []
@@ -616,7 +917,7 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Записот е создаден"
           }
         }
       }
@@ -631,7 +932,7 @@
         }
       ],
       "put": {
-        "summary": "Update Activity (author or admin for comments; owner or admin for others)",
+        "summary": "Уредување активност (сопственик на патувањето или администратор)",
         "security": [
           {
             "bearerAuth": []
@@ -649,12 +950,12 @@
         },
         "responses": {
           "200": {
-            "description": "Updated"
+            "description": "Записот е ажуриран"
           }
         }
       },
       "delete": {
-        "summary": "Delete Activity (author, trip owner or admin for comments; owner or admin for others)",
+        "summary": "Бришење активност (сопственик на патувањето или администратор)",
         "security": [
           {
             "bearerAuth": []
@@ -662,7 +963,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Deleted"
+            "description": "Записот е избришан"
           }
         }
       }
@@ -674,7 +975,7 @@
         }
       ],
       "post": {
-        "summary": "Create Expense (comments require login; others require owner or admin)",
+        "summary": "Додавање трошок (сопственик на патувањето или администратор)",
         "security": [
           {
             "bearerAuth": []
@@ -692,7 +993,7 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Записот е создаден"
           }
         }
       }
@@ -707,7 +1008,7 @@
         }
       ],
       "put": {
-        "summary": "Update Expense (author or admin for comments; owner or admin for others)",
+        "summary": "Уредување трошок (сопственик на патувањето или администратор)",
         "security": [
           {
             "bearerAuth": []
@@ -725,12 +1026,12 @@
         },
         "responses": {
           "200": {
-            "description": "Updated"
+            "description": "Записот е ажуриран"
           }
         }
       },
       "delete": {
-        "summary": "Delete Expense (author, trip owner or admin for comments; owner or admin for others)",
+        "summary": "Бришење трошок (сопственик на патувањето или администратор)",
         "security": [
           {
             "bearerAuth": []
@@ -738,7 +1039,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Deleted"
+            "description": "Записот е избришан"
           }
         }
       }
@@ -750,7 +1051,7 @@
         }
       ],
       "post": {
-        "summary": "Create Comment (comments require login; others require owner or admin)",
+        "summary": "Додавање коментар (најавен корисник)",
         "security": [
           {
             "bearerAuth": []
@@ -768,7 +1069,7 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Записот е создаден"
           }
         }
       }
@@ -783,7 +1084,7 @@
         }
       ],
       "put": {
-        "summary": "Update Comment (author or admin for comments; owner or admin for others)",
+        "summary": "Уредување коментар (автор или администратор)",
         "security": [
           {
             "bearerAuth": []
@@ -801,12 +1102,12 @@
         },
         "responses": {
           "200": {
-            "description": "Updated"
+            "description": "Записот е ажуриран"
           }
         }
       },
       "delete": {
-        "summary": "Delete Comment (author, trip owner or admin for comments; owner or admin for others)",
+        "summary": "Бришење коментар (автор, сопственик на патувањето или администратор)",
         "security": [
           {
             "bearerAuth": []
@@ -814,7 +1115,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Deleted"
+            "description": "Записот е избришан"
           }
         }
       }
@@ -826,7 +1127,7 @@
         }
       ],
       "put": {
-        "summary": "Create or replace your rating, except on your own trip",
+        "summary": "Додавање или промена на сопствената оценка за туѓо патување",
         "security": [
           {
             "bearerAuth": []
@@ -854,7 +1155,7 @@
         },
         "responses": {
           "200": {
-            "description": "Rating saved"
+            "description": "Оценката е зачувана"
           }
         }
       }
@@ -869,7 +1170,7 @@
         }
       ],
       "delete": {
-        "summary": "Remove a rating (author or administrator)",
+        "summary": "Отстранување оценка (автор на оценката или администратор)",
         "security": [
           {
             "bearerAuth": []
@@ -877,7 +1178,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Deleted"
+            "description": "Записот е избришан"
           }
         }
       }

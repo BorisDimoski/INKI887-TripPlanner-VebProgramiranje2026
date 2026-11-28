@@ -4,7 +4,7 @@
  *   parameters:
  *     - {$ref: '#/components/parameters/tripId'}
  *   post:
- *     summary: Create Activity (comments require login; others require owner or admin)
+ *     summary: Додавање активност (сопственик на патувањето или администратор)
  *     security: [{bearerAuth: []}]
  *     requestBody:
  *       required: true
@@ -12,13 +12,13 @@
  *         application/json:
  *           schema: {$ref: '#/components/schemas/ActivityInput'}
  *     responses:
- *       '201': {description: Created}
+ *       '201': {description: Записот е создаден}
  * /trips/{tripId}/activities/{id}:
  *   parameters:
  *     - {$ref: '#/components/parameters/tripId'}
  *     - {$ref: '#/components/parameters/id'}
  *   put:
- *     summary: Update Activity (author or admin for comments; owner or admin for others)
+ *     summary: Уредување активност (сопственик на патувањето или администратор)
  *     security: [{bearerAuth: []}]
  *     requestBody:
  *       required: true
@@ -26,12 +26,12 @@
  *         application/json:
  *           schema: {$ref: '#/components/schemas/ActivityInput'}
  *     responses:
- *       '200': {description: Updated}
+ *       '200': {description: Записот е ажуриран}
  *   delete:
- *     summary: Delete Activity (author, trip owner or admin for comments; owner or admin for others)
+ *     summary: Бришење активност (сопственик на патувањето или администратор)
  *     security: [{bearerAuth: []}]
  *     responses:
- *       '204': {description: Deleted}
+ *       '204': {description: Записот е избришан}
  */
 /**
  * @openapi
@@ -39,7 +39,7 @@
  *   parameters:
  *     - {$ref: '#/components/parameters/tripId'}
  *   post:
- *     summary: Create Expense (comments require login; others require owner or admin)
+ *     summary: Додавање трошок (сопственик на патувањето или администратор)
  *     security: [{bearerAuth: []}]
  *     requestBody:
  *       required: true
@@ -47,13 +47,13 @@
  *         application/json:
  *           schema: {$ref: '#/components/schemas/ExpenseInput'}
  *     responses:
- *       '201': {description: Created}
+ *       '201': {description: Записот е создаден}
  * /trips/{tripId}/expenses/{id}:
  *   parameters:
  *     - {$ref: '#/components/parameters/tripId'}
  *     - {$ref: '#/components/parameters/id'}
  *   put:
- *     summary: Update Expense (author or admin for comments; owner or admin for others)
+ *     summary: Уредување трошок (сопственик на патувањето или администратор)
  *     security: [{bearerAuth: []}]
  *     requestBody:
  *       required: true
@@ -61,12 +61,12 @@
  *         application/json:
  *           schema: {$ref: '#/components/schemas/ExpenseInput'}
  *     responses:
- *       '200': {description: Updated}
+ *       '200': {description: Записот е ажуриран}
  *   delete:
- *     summary: Delete Expense (author, trip owner or admin for comments; owner or admin for others)
+ *     summary: Бришење трошок (сопственик на патувањето или администратор)
  *     security: [{bearerAuth: []}]
  *     responses:
- *       '204': {description: Deleted}
+ *       '204': {description: Записот е избришан}
  */
 /**
  * @openapi
@@ -74,7 +74,7 @@
  *   parameters:
  *     - {$ref: '#/components/parameters/tripId'}
  *   post:
- *     summary: Create Comment (comments require login; others require owner or admin)
+ *     summary: Додавање коментар (најавен корисник)
  *     security: [{bearerAuth: []}]
  *     requestBody:
  *       required: true
@@ -82,13 +82,13 @@
  *         application/json:
  *           schema: {$ref: '#/components/schemas/CommentInput'}
  *     responses:
- *       '201': {description: Created}
+ *       '201': {description: Записот е создаден}
  * /trips/{tripId}/comments/{id}:
  *   parameters:
  *     - {$ref: '#/components/parameters/tripId'}
  *     - {$ref: '#/components/parameters/id'}
  *   put:
- *     summary: Update Comment (author or admin for comments; owner or admin for others)
+ *     summary: Уредување коментар (автор или администратор)
  *     security: [{bearerAuth: []}]
  *     requestBody:
  *       required: true
@@ -96,12 +96,12 @@
  *         application/json:
  *           schema: {$ref: '#/components/schemas/CommentInput'}
  *     responses:
- *       '200': {description: Updated}
+ *       '200': {description: Записот е ажуриран}
  *   delete:
- *     summary: Delete Comment (author, trip owner or admin for comments; owner or admin for others)
+ *     summary: Бришење коментар (автор, сопственик на патувањето или администратор)
  *     security: [{bearerAuth: []}]
  *     responses:
- *       '204': {description: Deleted}
+ *       '204': {description: Записот е избришан}
  */
 /**
  * @openapi
@@ -109,7 +109,7 @@
  *   parameters:
  *     - {$ref: '#/components/parameters/tripId'}
  *   put:
- *     summary: Create or replace your rating, except on your own trip
+ *     summary: Додавање или промена на сопствената оценка за туѓо патување
  *     security: [{bearerAuth: []}]
  *     requestBody:
  *       required: true
@@ -121,14 +121,14 @@
  *             properties:
  *               value: {type: integer, minimum: 1, maximum: 5}
  *     responses:
- *       '200': {description: Rating saved}
+ *       '200': {description: Оценката е зачувана}
  * /trips/{tripId}/ratings/{id}:
  *   parameters:
  *     - {$ref: '#/components/parameters/tripId'}
  *     - {$ref: '#/components/parameters/id'}
  *   delete:
- *     summary: Remove a rating (author or administrator)
+ *     summary: Отстранување оценка (автор на оценката или администратор)
  *     security: [{bearerAuth: []}]
  *     responses:
- *       '204': {description: Deleted}
+ *       '204': {description: Записот е избришан}
  */

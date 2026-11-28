@@ -3,6 +3,8 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowRight, Compass } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ErrorMessage, Field } from '../components/UI.jsx';
+import { newPasswordByteError } from '../utils/password.js';
+// Параметарот register одредува дали формата служи за најава или за регистрација.
 export default function Auth({ register = false }) {
   const { user, login } = useAuth();
   const navigate = useNavigate();
@@ -11,7 +13,16 @@ export default function Auth({ register = false }) {
   if (user) return <Navigate to="/my-trips" replace />;
   async function submit(e) {
     e.preventDefault();
+    // FormData ги собира вредностите според имињата на полињата. По успешна најава или регистрација се отвора „Мои патувања“.
     const data = Object.fromEntries(new FormData(e.currentTarget));
+    if (register) {
+      const message = newPasswordByteError(data.password);
+      if (message) {
+        setError(message);
+        e.currentTarget.elements.namedItem('password').focus();
+        return;
+      }
+    }
     setBusy(true);
     setError('');
     try {
@@ -46,6 +57,7 @@ export default function Auth({ register = false }) {
         </p>
         <ErrorMessage>{error}</ErrorMessage>
         <form onSubmit={submit}>
+          {/* Името и презимето се потребни при регистрација. Подолу и правилата за новата лозинка зависат од истиот параметар. */}
           {register && (
             <div className="form-row">
               <Field label="Име">
@@ -96,6 +108,11 @@ export default function Auth({ register = false }) {
             {busy ? 'Почекај…' : register ? 'Регистрирај се' : 'Најави се'} <ArrowRight size={17} />
           </button>
         </form>
+        {!register && (
+          <p className="auth-switch">
+            <Link to="/forgot-password">Ја заборави лозинката?</Link>
+          </p>
+        )}
         <p className="auth-switch">
           {register ? 'Веќе имаш сметка?' : 'Сè уште немаш сметка?'}{' '}
           <Link to={register ? '/login' : '/register'}>

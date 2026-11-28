@@ -4,6 +4,7 @@ import { api } from '../services/api.js';
 import { categoryLabel } from '../utils/format.js';
 import { Field, ErrorMessage } from './UI.jsx';
 export default function ChildForm({ type, item, trip, onSaved, onCancel }) {
+  // При уредување формата ги презема вредностите од избраниот запис. За нов запис почетните вредности зависат од типот.
   const initial =
     item ||
     (type === 'activities'
@@ -11,22 +12,26 @@ export default function ChildForm({ type, item, trip, onSaved, onCancel }) {
       : type === 'expenses'
         ? new Expense()
         : new Comment());
+  // Датумот од серверот може да содржи и час. На полето date му треба само делот година-месец-ден.
   const [form, setForm] = useState({
     ...initial,
     ...(initial.date ? { date: initial.date.slice(0, 10) } : {}),
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Промената на едно поле создава копија од form со останатите внесени вредности.
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
     setError('');
     try {
+      // POST додава запис во патувањето. При уредување PUT го вклучува и идентификаторот на записот во адресата.
       await api(`/trips/${trip._id}/${type}${item ? `/${item._id}` : ''}`, {
         method: item ? 'PUT' : 'POST',
         body: { ...form, ...(type === 'expenses' ? { amount: Number(form.amount) } : {}) },
       });
+      // Родителската страница повторно ги вчитува деталите за промената да се види веднаш.
       await onSaved();
     } catch (err) {
       setError(err.message);
@@ -37,6 +42,7 @@ export default function ChildForm({ type, item, trip, onSaved, onCancel }) {
   return (
     <form onSubmit={submit}>
       <ErrorMessage>{error}</ErrorMessage>
+      {/* За коментар е доволен текст. Активноста има датум во рамките на патувањето, а трошокот има износ во евра. */}
       {type === 'comments' ? (
         <Field label="Коментар">
           <textarea

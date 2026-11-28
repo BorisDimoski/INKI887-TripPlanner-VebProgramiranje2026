@@ -1,0 +1,22 @@
+$kind: http-request
+description: Почеток на секое извршување. Се избира нов препознатлив наслов и се отстрануваат старите идентификатори.
+url: "{{baseUrl}}/health"
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      for (const key of ["tripId","tripTitle","activityId","expenseId","commentId","ratingId","ownerId","reviewerId","ownerToken","reviewerToken"]) pm.collectionVariables.unset(key);
+      pm.collectionVariables.set('tripTitle', 'Postman-Atlas-' + pm.variables.replaceIn('{{$guid}}'));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const d=pm.response.json();
+      const get=key=>pm.collectionVariables.get(key);
+      const save=(key,val)=>pm.collectionVariables.set(key,val);
+      const eq=(actual,expected)=>pm.expect(actual).to.eql(expected);
+      pm.test('Серверот одговара со ok', function () { eq(d.status,'ok'); });
+    language: text/javascript
+order: 1000

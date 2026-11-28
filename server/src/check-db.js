@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { connectDatabase } from './database.js';
 import { config } from './config.js';
 
-// Read-only diagnostic: no seed, registration or model initialization.
+// Проверката ја чита состојбата на базата без да внесува почетни податоци, да регистрира корисници или да иницијализира модели.
 try {
   const connection = await connectDatabase();
   await connection.db.command({ ping: 1 });

@@ -2,9 +2,11 @@ import bcrypt from 'bcryptjs';
 import { User, Trip, Activity, Expense, Comment, Rating } from './models.js';
 import { fail } from './validation.js';
 
+// Алатката за празнење ги опфаќа и сликите вградени во документите.
 export async function clearDatabase() {
   for (const model of [Rating, Comment, Expense, Activity, Trip, User]) await model.deleteMany({});
 }
+// Почетните податоци се внесуваат откако ќе се провери дека нема сметки или патувања.
 export async function seedDatabase() {
   if ((await User.exists({})) || (await Trip.exists({})))
     throw fail(409, 'Базата не е празна. Почетните податоци не се внесени.');

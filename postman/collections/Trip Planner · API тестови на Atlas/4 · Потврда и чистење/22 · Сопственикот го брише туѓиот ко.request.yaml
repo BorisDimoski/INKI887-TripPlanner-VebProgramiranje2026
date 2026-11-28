@@ -1,0 +1,17 @@
+$kind: http-request
+name: 22 · Сопственикот го брише туѓиот коментар
+description: Сопственикот смее да модерира под својот пост.
+url: "{{baseUrl}}/trips/{{tripId}}/comments/{{commentId}}"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{ownerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('ownerToken') || !pm.collectionVariables.get('tripId') || !pm.collectionVariables.get('commentId')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test('HTTP 204', function () { pm.response.to.have.status(204); });
+    language: text/javascript
+order: 2000

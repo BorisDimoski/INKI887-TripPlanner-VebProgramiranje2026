@@ -1,5 +1,5 @@
 import { api } from './api.js';
-// The server contacts Open-Meteo; this service keeps the external-data flow separate.
+// encodeURIComponent го подготвува името на градот за URL, вклучително и празните места. Серверот ја презема прогнозата од Open-Meteo.
 export const weatherService = {
   forecast: (city) => api(`/weather?city=${encodeURIComponent(city)}`),
 };

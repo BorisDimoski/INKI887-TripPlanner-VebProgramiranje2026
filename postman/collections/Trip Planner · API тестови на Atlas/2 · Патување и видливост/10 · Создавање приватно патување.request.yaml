@@ -1,0 +1,43 @@
+$kind: http-request
+description: Се зачувува само идентификаторот од одговорот со точниот наслов и сопственик.
+url: "{{baseUrl}}/trips"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "{{tripTitle}}",
+      "destination": "Охрид",
+      "description": "Практична вежба со Postman",
+      "startDate": "2027-06-10",
+      "endDate": "2027-06-12",
+      "budget": 180,
+      "visibility": "private",
+      "cover": "lake",
+      "stops": [
+        {
+          "city": "Охрид",
+          "place": "Канео"
+        }
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{ownerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('ownerToken') || !pm.collectionVariables.get('reviewerToken') || !pm.collectionVariables.get('tripTitle')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      const d=pm.response.json();
+      const get=key=>pm.collectionVariables.get(key);
+      const save=(key,val)=>pm.collectionVariables.set(key,val);
+      const eq=(actual,expected)=>pm.expect(actual).to.eql(expected);
+      pm.test('Идентификатор, сопственик и видливост', function () { eq(d.title,get('tripTitle')); eq(d.owner,get('ownerId')); eq(d.visibility,'private'); pm.expect(d._id).to.match(/^[a-f0-9]{24}$/i); save('tripId',d._id); });
+    language: text/javascript
+order: 2000

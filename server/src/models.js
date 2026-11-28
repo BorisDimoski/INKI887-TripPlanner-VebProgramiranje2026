@@ -1,13 +1,17 @@
 import mongoose from 'mongoose';
 const { Schema, model } = mongoose;
 const requiredText = (max = 120) => ({ type: String, required: true, trim: true, maxlength: max });
+// Врските меѓу колекциите користат задолжителен индексиран ObjectId.
 const reference = (ref) => ({ type: Schema.Types.ObjectId, ref, required: true, index: true });
 const options = { timestamps: true, versionKey: false };
-
+// Со timestamps секој модел добива createdAt и updatedAt; тие се користат за датумот на создавање и последната измена.
+// Сликите се читаат посебно за списоците со корисници и патувања да останат мали.
 const userSchema = new Schema(
   {
     name: requiredText(60),
     surname: requiredText(60),
+    hasAvatar: { type: Boolean, default: false },
+    avatar: { type: Buffer, select: false },
     email: {
       ...requiredText(150),
       lowercase: true,
@@ -15,13 +19,19 @@ const userSchema = new Schema(
       match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
     },
     password: { type: String, required: true, select: false },
+    // Во базата се чува само хешот на последниот линк. Истекувањето се проверува при промена на лозинката.
+    resetTokenHash: { type: String, select: false, index: true, sparse: true },
+    resetExpiresAt: { type: Date, select: false },
+    sessionVersion: { type: Number, default: 0, select: false },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
   },
   options,
 );
+// Станиците се подредени во самиот план, додека сопственикот е врска до корисник.
 const tripSchema = new Schema(
   {
     owner: reference('User'),
+    photos: { type: [{ data: Buffer }], select: false, default: undefined },
     title: requiredText(100),
     destination: requiredText(100),
     description: { type: String, trim: true, maxlength: 1500, default: '' },
@@ -45,6 +55,7 @@ tripSchema.pre('validate', function () {
   if (this.endDate < this.startDate)
     this.invalidate('endDate', 'Крајниот датум мора да биде по почетниот.');
 });
+// Активноста го поврзува распоредот со конкретен ден и час.
 const activitySchema = new Schema(
   {
     trip: reference('Trip'),
@@ -56,6 +67,7 @@ const activitySchema = new Schema(
   },
   options,
 );
+// Секој трошок се заведува во евра и припаѓа на едно патување.
 const expenseSchema = new Schema(
   {
     trip: reference('Trip'),
@@ -65,6 +77,7 @@ const expenseSchema = new Schema(
   },
   options,
 );
+// Авторот и патувањето се чуваат заедно со текстот на коментарот.
 const commentSchema = new Schema(
   { trip: reference('Trip'), author: reference('User'), text: requiredText(500) },
   options,
@@ -82,5 +95,6 @@ const ratingSchema = new Schema(
   },
   options,
 );
+// Единствениот составен индекс спречува двојна оценка од ист автор.
 ratingSchema.index({ trip: 1, author: 1 }, { unique: true });
 export const Rating = model('Rating', ratingSchema);

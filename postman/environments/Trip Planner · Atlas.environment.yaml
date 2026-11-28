@@ -1,0 +1,12 @@
+name: Trip Planner · Atlas
+values:
+  - key: baseUrl
+    value: 'http://localhost:5000/api'
+  - key: ownerEmail
+    value: ''
+  - key: ownerPassword
+    value: ''
+  - key: reviewerEmail
+    value: ''
+  - key: reviewerPassword
+    value: ''

@@ -1,4 +1,4 @@
-// Optional developer utility: freeze the demo pages into independent static HTML masks.
+// Алатката ги зачувува демо-страниците како самостојни статични HTML-маски.
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile, readFile, cp } from 'node:fs/promises';
 const base = 'http://127.0.0.1:5000';
@@ -26,7 +26,8 @@ async function capture(name) {
     const routes = { '/': 'explore', '/login': 'login', '/register': 'register', '/weather': 'weather', '/my-trips': 'my-trips', '/trips/new': 'trip-new', '/admin': 'admin', '/db': 'database', '/profile': 'profile' };
     copy.querySelectorAll('a[href]').forEach(link => {
       const href = link.getAttribute('href');
-      if (routes[href]) link.setAttribute('href', `${routes[href]}.html`);
+      if (href.startsWith('/admin/profiles/')) link.setAttribute('href', 'admin-profile.html');
+      else if (routes[href]) link.setAttribute('href', `${routes[href]}.html`);
       else if (/^\/trips\/.+\/edit$/.test(href)) link.setAttribute('href', 'trip-edit.html');
       else if (/^\/trips\//.test(href)) link.setAttribute('href', 'trip-detail.html');
     });
@@ -96,6 +97,10 @@ try {
   await capture('trip-delete');
   pages.push('trip-delete');
   await visit('/admin', 'admin', 'Управување со заедницата');
+  await page.locator('tbody a').first().click();
+  await page.locator('.profile-panel').waitFor();
+  await capture('admin-profile');
+  pages.push('admin-profile');
   await visit('/profile', 'profile', 'Патека Администратор');
   await visit('/db', 'database', 'База на податоци');
   await writeFile(

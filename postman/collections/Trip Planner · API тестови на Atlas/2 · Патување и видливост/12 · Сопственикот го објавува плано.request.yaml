@@ -1,0 +1,44 @@
+$kind: http-request
+name: 12 · Сопственикот го објавува планот
+description: Се менува видливоста на планот од тековното извршување.
+url: "{{baseUrl}}/trips/{{tripId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "{{tripTitle}}",
+      "destination": "Охрид",
+      "description": "Практична вежба со Postman",
+      "startDate": "2027-06-10",
+      "endDate": "2027-06-12",
+      "budget": 180,
+      "visibility": "public",
+      "cover": "lake",
+      "stops": [
+        {
+          "city": "Охрид",
+          "place": "Канео"
+        }
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{ownerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('ownerToken') || !pm.collectionVariables.get('tripId')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const d=pm.response.json();
+      const get=key=>pm.collectionVariables.get(key);
+      const save=(key,val)=>pm.collectionVariables.set(key,val);
+      const eq=(actual,expected)=>pm.expect(actual).to.eql(expected);
+      pm.test('Истиот запис сега е јавен', function () { eq(d._id,get('tripId')); eq(d.visibility,'public'); });
+    language: text/javascript
+order: 4000

@@ -1,0 +1,23 @@
+$kind: http-request
+name: 13 · Гостин го пронаоѓа објавениот план
+description: Пребарување по уникатниот наслов на новата објава.
+url: "{{baseUrl}}/trips?q={{tripTitle}}"
+method: GET
+queryParams:
+  q: "{{tripTitle}}"
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('tripId')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const d=pm.response.json();
+      const get=key=>pm.collectionVariables.get(key);
+      const save=(key,val)=>pm.collectionVariables.set(key,val);
+      const eq=(actual,expected)=>pm.expect(actual).to.eql(expected);
+      pm.test('Резултатот го содржи планот', function () { pm.expect(d.map(x=>x._id)).to.include(get('tripId')); });
+    language: text/javascript
+order: 5000

@@ -1,0 +1,17 @@
+$kind: http-request
+description: Гостинот нема JWT, па очекуваниот 401 е положен тест.
+url: "{{baseUrl}}/auth/me"
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 401', function () { pm.response.to.have.status(401); });
+      const d=pm.response.json();
+      const get=key=>pm.collectionVariables.get(key);
+      const save=(key,val)=>pm.collectionVariables.set(key,val);
+      const eq=(actual,expected)=>pm.expect(actual).to.eql(expected);
+      pm.test('Серверот испраќа објаснување', function () { pm.expect(d.message).to.be.a('string').and.not.empty; });
+    language: text/javascript
+order: 3000

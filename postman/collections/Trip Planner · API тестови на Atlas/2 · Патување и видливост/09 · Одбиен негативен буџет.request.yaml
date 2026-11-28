@@ -1,0 +1,37 @@
+$kind: http-request
+description: Серверот го одбива невалидниот внес.
+url: "{{baseUrl}}/trips"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "{{tripTitle}}",
+      "destination": "Охрид",
+      "description": "Практична вежба со Postman",
+      "startDate": "2027-06-10",
+      "endDate": "2027-06-12",
+      "budget": -1,
+      "visibility": "private",
+      "cover": "lake",
+      "stops": [
+        {
+          "city": "Охрид",
+          "place": "Канео"
+        }
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{ownerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('ownerToken')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test('HTTP 400', function () { pm.response.to.have.status(400); });
+    language: text/javascript
+order: 1000

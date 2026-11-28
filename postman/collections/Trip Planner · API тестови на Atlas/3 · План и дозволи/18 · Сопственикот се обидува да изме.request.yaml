@@ -1,0 +1,25 @@
+$kind: http-request
+name: 18 · Сопственикот се обидува да измени туѓ текст
+description: Правото за бришење туѓ коментар не вклучува право на промена на текстот.
+url: "{{baseUrl}}/trips/{{tripId}}/comments/{{commentId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "text": "Променет текст."
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{ownerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('ownerToken') || !pm.collectionVariables.get('tripId') || !pm.collectionVariables.get('commentId')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test('HTTP 403', function () { pm.response.to.have.status(403); });
+    language: text/javascript
+order: 5000

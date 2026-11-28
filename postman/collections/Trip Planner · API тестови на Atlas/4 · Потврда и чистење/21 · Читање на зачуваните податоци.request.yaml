@@ -1,0 +1,23 @@
+$kind: http-request
+description: Прочитај го планот заедно со зависните записи. Тука можеш да го покажеш во Atlas.
+url: "{{baseUrl}}/trips/{{tripId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{reviewerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('reviewerToken') || !pm.collectionVariables.get('tripId')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const d=pm.response.json();
+      const get=key=>pm.collectionVariables.get(key);
+      const save=(key,val)=>pm.collectionVariables.set(key,val);
+      const eq=(actual,expected)=>pm.expect(actual).to.eql(expected);
+      pm.test('План, активност и трошок', function () { eq(d.trip.title,get('tripTitle')); pm.expect(d.activities.some(x=>x._id===get('activityId'))).to.be.true; pm.expect(d.expenses.some(x=>x._id===get('expenseId') && x.amount===15)).to.be.true; });
+      pm.test('Оригинален коментар и една оценка', function () { pm.expect(d.comments.some(x=>x._id===get('commentId') && x.text==='Убав избор на места.')).to.be.true; pm.expect(d.ratings).to.have.lengthOf(1); eq(d.ratings[0].value,5); });
+    language: text/javascript
+order: 1000

@@ -1,0 +1,30 @@
+$kind: http-request
+description: Авторот на коментарот е посетителот.
+url: "{{baseUrl}}/trips/{{tripId}}/comments"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "text": "Убав избор на места."
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{reviewerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('reviewerToken') || !pm.collectionVariables.get('tripId')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      const d=pm.response.json();
+      const get=key=>pm.collectionVariables.get(key);
+      const save=(key,val)=>pm.collectionVariables.set(key,val);
+      const eq=(actual,expected)=>pm.expect(actual).to.eql(expected);
+      pm.test('Авторот и патувањето се точни', function () { eq(d.author,get('reviewerId')); eq(d.trip,get('tripId')); save('commentId',d._id); });
+    language: text/javascript
+order: 4000

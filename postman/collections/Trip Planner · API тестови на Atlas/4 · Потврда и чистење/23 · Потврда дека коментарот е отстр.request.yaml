@@ -1,0 +1,23 @@
+$kind: http-request
+name: 23 · Потврда дека коментарот е отстранет
+description: Патувањето останува достапно и се чита повторно.
+url: "{{baseUrl}}/trips/{{tripId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{ownerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('ownerToken') || !pm.collectionVariables.get('tripId')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const d=pm.response.json();
+      const get=key=>pm.collectionVariables.get(key);
+      const save=(key,val)=>pm.collectionVariables.set(key,val);
+      const eq=(actual,expected)=>pm.expect(actual).to.eql(expected);
+      pm.test('Коментарот е отстранет', function () { pm.expect(d.comments.map(x=>x._id)).not.to.include(get('commentId')); });
+    language: text/javascript
+order: 3000

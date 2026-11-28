@@ -1,14 +1,19 @@
 import swaggerJsdoc from 'swagger-jsdoc';
 import { fileURLToPath } from 'node:url';
 const string = { type: 'string' };
+const newPassword = {
+  type: 'string', format: 'password', minLength: 8, maxLength: 72,
+  description: 'Најмалку една латинична буква и една цифра. Најмногу 72 бајти во UTF-8.',
+};
+// Описите на рутите и заедничките шеми ја формираат документацијата достапна во Swagger UI.
 export const specification = swaggerJsdoc({
   definition: {
     openapi: '3.0.3',
     info: {
-      title: 'Pateka REST API',
+      title: 'REST API за Патека',
       version: '1.0.0',
       description:
-        'MERN university project. Dates use YYYY-MM-DD; amounts use EUR. Protected operations return 401/403; validation errors return 400.',
+        'Универзитетски MERN проект. Датумите се во формат YYYY-MM-DD, а износите се во евра (EUR). За заштитените операции, 401 означува дека е потребна најава, а 403 дека корисникот нема дозвола. Невалидниот внес враќа 400.',
     },
     servers: [{ url: '/api' }],
     components: {
@@ -36,13 +41,18 @@ export const specification = swaggerJsdoc({
             name: { type: 'string', minLength: 2, maxLength: 60 },
             surname: { type: 'string', minLength: 2, maxLength: 60 },
             email: { type: 'string', format: 'email' },
-            password: {
-              type: 'string',
-              minLength: 8,
-              maxLength: 72,
-              description: 'At least one Latin letter and one digit',
-            },
+            password: newPassword,
           },
+        },
+        ForgotPassword: {
+          type: 'object',
+          required: ['email'],
+          properties: { email: { type: 'string', format: 'email' } },
+        },
+        ResetPassword: {
+          type: 'object',
+          required: ['token', 'password'],
+          properties: { token: { type: 'string', pattern: '^[0-9a-f]{64}$' }, password: newPassword },
         },
         TripInput: {
           type: 'object',
@@ -106,6 +116,7 @@ export const specification = swaggerJsdoc({
     },
   },
   apis: [
+    fileURLToPath(new URL('./photos.js', import.meta.url)),
     fileURLToPath(new URL('./routes.js', import.meta.url)),
     fileURLToPath(new URL('./routes.children.js', import.meta.url)),
   ],

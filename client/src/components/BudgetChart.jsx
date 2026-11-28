@@ -1,6 +1,7 @@
 import { categoryLabel, formatMoney } from '../utils/format.js';
 const colors = ['#245a4a', '#91ad8b', '#d4b679', '#e6dcca'];
 export default function BudgetChart({ expenses, budget }) {
+  // filter ги издвојува трошоците за секоја категорија, а reduce ги собира нивните износи.
   const groups = ['stay', 'food', 'transport', 'other'].map((key) => ({
     key,
     total: expenses.filter((e) => e.category === key).reduce((sum, e) => sum + e.amount, 0),
@@ -25,7 +26,9 @@ export default function BudgetChart({ expenses, budget }) {
       >
         <rect width="400" height="24" rx="5" fill="#ecefe7" />
         {groups.map((g, i) => {
+          // Лентата има 400 SVG-единици. На пример, 30 од вкупно 100 евра зафаќаат 120 единици. Кога нема трошоци, ширината е нула.
           const width = total ? (g.total / total) * 400 : 0;
+          // Следниот сегмент почнува точно таму каде што завршил претходниот.
           const x = offset;
           offset += width;
           return <rect key={g.key} x={x} width={width} height="24" fill={colors[i]} />;
@@ -40,6 +43,7 @@ export default function BudgetChart({ expenses, budget }) {
           </div>
         ))}
       </div>
+      {/* Ако трошоците го надминат буџетот, се прикажува надминувањето. Во спротивно се прикажува преостанатиот износ. */}
       <div className="budget-total">
         <span>Планиран буџет: {formatMoney(budget)}</span>
         <strong>

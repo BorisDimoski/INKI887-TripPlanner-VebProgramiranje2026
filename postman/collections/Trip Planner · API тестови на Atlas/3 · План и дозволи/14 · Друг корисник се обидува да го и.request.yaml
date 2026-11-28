@@ -1,0 +1,17 @@
+$kind: http-request
+name: 14 · Друг корисник се обидува да го избрише планот
+description: Сметката е најавена, но планот е на друг корисник.
+url: "{{baseUrl}}/trips/{{tripId}}"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{reviewerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('reviewerToken') || !pm.collectionVariables.get('tripId')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test('HTTP 403', function () { pm.response.to.have.status(403); });
+    language: text/javascript
+order: 1000

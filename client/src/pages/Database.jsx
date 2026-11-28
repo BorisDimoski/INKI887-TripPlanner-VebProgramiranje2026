@@ -3,6 +3,7 @@ import { api } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { PageTitle, Field, ErrorMessage, Modal } from '../components/UI.jsx';
 export default function Database() {
+  // Внесениот клуч останува во состојбата на формата и се додава во заглавието на барањето.
   const [key, setKey] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -14,8 +15,10 @@ export default function Database() {
     setError('');
     setMessage('');
     try {
+      // За оваа алатка серверот го проверува X-DB-Key. POST внесува почетни податоци, а DELETE ја празни базата.
       const result = await api('/db', { method, anonymous: true, headers: { 'X-DB-Key': key } });
       setMessage(result.message);
+      // По успешно празнење на базата завршува и тековната сесија, бидејќи се избришани и сметките.
       if (method === 'DELETE') logout();
     } catch (err) {
       setError(err.message);
@@ -72,6 +75,7 @@ export default function Database() {
           се со ADMIN_EMAIL / ADMIN_PASSWORD од .env.
         </p>
       </section>
+      {/* Првиот клик само го отвора предупредувањето. Барањето за бришење оди по потврда во овој дијалог. */}
       {modal && (
         <Modal title="Испразни ја целата база?" onClose={() => !busy && setModal(false)}>
           <p>

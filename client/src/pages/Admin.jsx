@@ -11,6 +11,7 @@ export default function Admin() {
   const [error, setError] = useState('');
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(false);
+  // Листата на сметки се вчитува при отворање на страницата и по секоја успешна промена.
   const refresh = () => api('/admin/users').then(setUsers);
   useEffect(() => {
     refresh().catch((e) => setError(e.message));
@@ -20,6 +21,7 @@ export default function Admin() {
     setBusy(true);
     setError('');
     try {
+      // modal.user ја содржи избраната сметка. PUT ги испраќа изменетите полиња, а DELETE го потврдува бришењето на серверот.
       await api(`/admin/users/${modal.user._id}`, {
         method: modal.remove ? 'DELETE' : 'PUT',
         body: modal.remove ? undefined : Object.fromEntries(new FormData(e.currentTarget)),
@@ -62,10 +64,11 @@ export default function Admin() {
                 </tr>
               </thead>
               <tbody>
+                {/* Секој ред прикажува една сметка. Тековната има ознака „ти“ и копчето за нејзино бришење е исклучено. */}
                 {users.map((u) => (
                   <tr key={u._id}>
                     <td>
-                      {fullName(u)} {u._id === user._id && <small>(ти)</small>}
+                      <Link to={`/admin/profiles/${u._id}`}>{fullName(u)}</Link> {u._id === user._id && <small>(ти)</small>}
                     </td>
                     <td>{u.email}</td>
                     <td>
@@ -97,6 +100,7 @@ export default function Admin() {
           </div>
         </section>
       )}
+      {/* Дијалогот ги прикажува постојните податоци за уредување или последна потврда за бришење. */}
       {modal && (
         <Modal
           title={modal.remove ? 'Избриши корисник?' : 'Уреди корисник'}

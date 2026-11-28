@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: 4d0e8fdb-3ee1-4b29-8d75-0f04f5b77a85
+
+localResources:
+  specs:
+    - ../server/swagger.json

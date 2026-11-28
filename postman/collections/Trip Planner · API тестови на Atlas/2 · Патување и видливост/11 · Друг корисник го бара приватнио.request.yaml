@@ -1,0 +1,17 @@
+$kind: http-request
+name: 11 · Друг корисник го бара приватниот план
+description: Познатиот идентификатор не ја менува видливоста.
+url: "{{baseUrl}}/trips/{{tripId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{reviewerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('reviewerToken') || !pm.collectionVariables.get('tripId')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test('HTTP 404', function () { pm.response.to.have.status(404); });
+    language: text/javascript
+order: 3000

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 export default function Layout() {
   const { user, logout } = useAuth();
+  // open покажува дали мобилното мени е отворено. Изборот на врска го затвора.
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -22,6 +23,7 @@ export default function Layout() {
           >
             {open ? <X /> : <Menu />}
           </button>
+          {/* Активната врска ја означува NavLink. „Мои патувања“ се појавува по најава, а „Администрација“ само за администраторот. */}
           <nav className={open ? 'nav open' : 'nav'} onClick={() => setOpen(false)}>
             <NavLink to="/" end>
               Откриј
@@ -30,6 +32,7 @@ export default function Layout() {
             <NavLink to="/weather">Временска прогноза</NavLink>
             {user?.role === 'admin' && <NavLink to="/admin">Администрација</NavLink>}
           </nav>
+          {/* Најавениот корисник тука добива профил и одјава. За гостинот копчето за нов план води до регистрација. */}
           <div className="nav-actions">
             {user ? (
               <>
@@ -58,6 +61,7 @@ export default function Layout() {
         </div>
       </header>
       <main>
+        {/* Рутерот тука ја вметнува избраната страница. Заглавието и подножјето се заеднички за сите екрани. */}
         <Outlet />
       </main>
       <footer className="footer">
@@ -72,7 +76,7 @@ export default function Layout() {
             Откриј патувања <ArrowUpRight size={14} />
           </Link>
           <a href="/api/docs/">API документација</a>
-          <span>Универзитетски MERN проект · 2026</span>
+          <span>Trip Planner · 2026</span>
         </div>
       </footer>
     </>

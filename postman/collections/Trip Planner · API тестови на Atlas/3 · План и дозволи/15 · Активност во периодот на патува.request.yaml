@@ -1,0 +1,34 @@
+$kind: http-request
+name: 15 · Активност во периодот на патувањето
+description: Посетата се поврзува со родителскиот план.
+url: "{{baseUrl}}/trips/{{tripId}}/activities"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Посета на Канео",
+      "date": "2027-06-11",
+      "time": "11:30",
+      "category": "visit"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{ownerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('ownerToken') || !pm.collectionVariables.get('tripId')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      const d=pm.response.json();
+      const get=key=>pm.collectionVariables.get(key);
+      const save=(key,val)=>pm.collectionVariables.set(key,val);
+      const eq=(actual,expected)=>pm.expect(actual).to.eql(expected);
+      pm.test('Активноста му припаѓа на планот', function () { eq(d.trip,get('tripId')); save('activityId',d._id); });
+    language: text/javascript
+order: 2000

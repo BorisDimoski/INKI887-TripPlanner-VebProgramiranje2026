@@ -1,0 +1,32 @@
+$kind: http-request
+description: Полето amount е број. Со следно читање проверуваме дека е зачуван.
+url: "{{baseUrl}}/trips/{{tripId}}/expenses"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Ручек",
+      "amount": 15,
+      "category": "food"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{ownerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('ownerToken') || !pm.collectionVariables.get('tripId')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      const d=pm.response.json();
+      const get=key=>pm.collectionVariables.get(key);
+      const save=(key,val)=>pm.collectionVariables.set(key,val);
+      const eq=(actual,expected)=>pm.expect(actual).to.eql(expected);
+      pm.test('Износот и патувањето се точни', function () { eq(d.amount,15); eq(d.trip,get('tripId')); save('expenseId',d._id); });
+    language: text/javascript
+order: 3000

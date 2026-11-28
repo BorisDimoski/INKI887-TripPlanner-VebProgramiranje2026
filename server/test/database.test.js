@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 
-test('Production selects its URI and uses the explicit application database', async () => {
+test('Во продукција се користат продукциската адреса за поврзување и базата зададена за апликацијата', async () => {
   const mongo = await MongoMemoryServer.create();
   process.env.NODE_ENV = 'production';
   process.env.MONGODB_URI_PRODUCTION = mongo.getUri('test');

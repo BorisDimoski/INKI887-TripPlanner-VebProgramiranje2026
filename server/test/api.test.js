@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
 process.env.JWT_SECRET = 'test-only-secret-with-more-than-32-characters';
+process.env.SMTP_ENABLED = 'false';
 process.env.ENABLE_DB_TOOLS = 'true';
 process.env.DB_TOOLS_KEY = 'test-only-database-key-with-32-characters';
 const { app } = await import('../src/app.js');
@@ -23,6 +24,50 @@ const payload = {
     { city: 'Struga', place: 'Чаршија' },
   ],
 };
+// Фотографиите и дозволите се проверуваат со привремени сметки и вистински PNG во тест-базата.
+test('Фотографии на профил и приватно патување и доделување улога', async () => {
+  const sharp = (await import('sharp')).default;
+  const picture = await sharp({ create: { width: 10, height: 10, channels: 3, background: 'red' } }).png().toBuffer();
+  async function account(email) {
+    const response = await request(app).post('/api/auth/register').send({
+      name: 'Тест', surname: 'Патник', email, password: 'Photo12345'
+    }).expect(201);
+    return response.body;
+  }
+  const owner = await account('photos@example.com');
+  const reader = await account('reader@example.com');
+  const post = await request(app).post('/api/trips').set(auth(owner.token)).send({ ...payload, visibility: 'private' }).expect(201);
+  const path = '/api/trips/' + post.body._id + '/photos';
+  await request(app).get(path).expect(404);
+  await request(app).post(path).set(auth(reader.token)).type('png').send(picture).expect(404);
+  await request(app).post(path).set(auth(owner.token)).type('png').send(Buffer.from('invalid')).expect(400);
+  await request(app).post(path).set(auth(owner.token)).type('png').send(picture).expect(201);
+  const gallery = await request(app).get(path).set(auth(owner.token)).expect(200);
+  assert.match(gallery.body[0].src, /^data:image\/jpeg;base64,/);
+  await request(app).delete(path + '/' + gallery.body[0].id).set(auth(owner.token)).expect(204);
+  await request(app).put('/api/profile/avatar').set(auth(reader.token)).type('png').send(picture).expect(200);
+  const profile = '/api/admin/profiles/' + reader.user._id;
+  await request(app).put(profile + '/promote').set(auth(reader.token)).expect(403);
+  await User.updateOne({ _id: owner.user._id }, { role: 'admin' });
+  const view = await request(app).get(profile).set(auth(owner.token)).expect(200);
+  assert.ok(view.body.avatar && !view.body.password);
+  await request(app).get('/api/users/' + reader.user._id + '/avatar').expect('Content-Type', /image\/jpeg/).expect(200);
+  const stored = await request(app).get('/api/profile/avatar').set(auth(reader.token)).expect(200);
+  assert.equal(stored.body.avatar, view.body.avatar);
+  const uploads = await Promise.all(Array.from({ length: 9 }, () =>
+    request(app).post(path).set(auth(owner.token)).type('png').send(picture)
+  ));
+  assert.equal(uploads.filter(result => result.status === 201).length, 8);
+  assert.equal(uploads.filter(result => result.status === 409).length, 1);
+  await request(app).put('/api/trips/' + post.body._id).set(auth(owner.token)).send(payload).expect(200);
+  const shared = await request(app).get(path).expect(200);
+  assert.equal(shared.body.length, 8);
+  await request(app).put(profile + '/promote').set(auth(owner.token)).expect(200);
+  await request(app).get('/api/admin/users').set(auth(reader.token)).expect(200);
+  // Останатите циклуси започнуваат без патувања и сметки од оваа проверка.
+  await request(app).delete('/api/trips/' + post.body._id).set(auth(owner.token)).expect(204);
+  await User.deleteMany({ _id: { $in: [owner.user._id, reader.user._id] } });
+});
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 before(async () => {
   mongo = await MongoMemoryServer.create();
@@ -33,7 +78,7 @@ after(async () => {
   await mongoose.disconnect();
   await mongo?.stop();
 });
-test('Cycle 1: registration, JWT, duplicate email, roles and password protection', async () => {
+test('Циклус 1 – регистрација, JWT, повторена адреса за е-пошта, улоги и заштита на лозинката', async () => {
   const register = async (email) =>
     request(app)
       .post('/api/auth/register')
@@ -68,7 +113,7 @@ test('Cycle 1: registration, JWT, duplicate email, roles and password protection
   assert.equal((await request(app).get('/api/admin/users').set(auth(alice))).status, 403);
   assert.equal((await request(app).get('/api/admin/users').set(auth(admin))).status, 200);
 });
-test('Cycle 1: guest permissions, trip ownership, private trips and input validation', async () => {
+test('Циклус 1 – дозволи за гости, сопственост на патувањата, приватни планови и проверка на внесот', async () => {
   assert.equal((await request(app).post('/api/trips').send(payload)).status, 401);
   const created = await request(app).post('/api/trips').set(auth(alice)).send(payload);
   assert.equal(created.status, 201);
@@ -121,7 +166,7 @@ test('Cycle 1: guest permissions, trip ownership, private trips and input valida
   assert.equal((await request(app).get('/api/trips?q=Охрид')).body.length, 1);
   assert.equal((await request(app).get('/api/trips?q=.*')).body.length, 0);
 });
-test('Cycle 2: activity and expense CRUD, date range and nested ownership', async () => {
+test('Циклус 2 – управување со активности и трошоци, проверка на датумите и на припадноста на записите кон патувањето', async () => {
   const activity = {
     title: 'Канео',
     date: '2027-06-01',
@@ -190,7 +235,7 @@ test('Cycle 2: activity and expense CRUD, date range and nested ownership', asyn
   assert.equal(detail.body.activities[0].time, '12:00');
   assert.equal(detail.body.expenses[0].amount, 25);
 });
-test('Cycle 2: comments, one rating per user, own-trip rating and cascade deletion', async () => {
+test('Циклус 2 – коментари, една оценка по корисник, забрана за оценување сопствено патување и бришење поврзани записи', async () => {
   const path = `/api/trips/${tripId}`;
   assert.equal(
     (await request(app).post(`${path}/comments`).send({ text: 'Одлично!' })).status,
@@ -201,6 +246,18 @@ test('Cycle 2: comments, one rating per user, own-trip rating and cascade deleti
     .set(auth(bob))
     .send({ text: 'Одлично патување!' });
   assert.equal(comment.status, 201);
+  const commentPath = path + '/comments/' + comment.body._id;
+  await request(app).delete(commentPath).expect(401);
+  const visitor = await request(app).post('/api/auth/register').send({
+    name: 'Трет', surname: 'Патник', email: 'visitor@example.com', password: 'Visitor12345'
+  }).expect(201);
+  await request(app).delete(commentPath).set(auth(visitor.body.token)).expect(403);
+  await request(app).delete(path).set(auth(visitor.body.token)).expect(403);
+  assert.ok(await Comment.exists({ _id: comment.body._id }));
+  for (const token of [bob, alice, admin]) {
+    const sample = await request(app).post(path + '/comments').set(auth(bob)).send({ text: 'Совет за патувањето' }).expect(201);
+    await request(app).delete(path + '/comments/' + sample.body._id).set(auth(token)).expect(204);
+  }
   assert.equal(
     (
       await request(app)
@@ -243,7 +300,7 @@ test('Cycle 2: comments, one rating per user, own-trip rating and cascade deleti
   for (const model of [Activity, Expense, Comment, Rating])
     assert.equal(await model.countDocuments({ trip: tripId }), 0);
 });
-test('Cycle 2: API documentation, external errors and protected database tools', async () => {
+test('Циклус 2 – API-документација, грешки од надворешни услуги и заштита на алатките за базата', async () => {
   const spec = await request(app).get('/api/swagger.json');
   assert.equal(spec.status, 200);
   assert.ok(spec.body.paths['/trips']);
@@ -265,7 +322,7 @@ test('Cycle 2: API documentation, external errors and protected database tools',
   assert.equal(await User.countDocuments(), 0);
   assert.equal(await Trip.countDocuments(), 0);
 });
-test('Cycle 5: seed recovery, admin moderation and successful external-data mapping', async () => {
+test('Циклус 5 – повторен внес на почетни податоци, администраторска модерација и обработка на надворешни податоци', async () => {
   process.env.ADMIN_EMAIL = 'seed-admin@example.com';
   process.env.ADMIN_PASSWORD = 'SeedPassword123!';
   const seeded = await request(app).post('/api/db').set('X-DB-Key', process.env.DB_TOOLS_KEY);

@@ -7,14 +7,17 @@ import { TripCard, ErrorMessage, Empty, Loading, PageTitle } from '../components
 export default function Explore({ mine = false }) {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
+  // input го содржи текстот во полето, а q во адресата го содржи последното потврдено пребарување.
   const q = params.get('q') || '';
   const [input, setInput] = useState(q);
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [sort, setSort] = useState('new');
+  // При враќање на претходна адреса се обновува и текстот во полето за пребарување.
   useEffect(() => setInput(q), [q]);
   useEffect(() => {
+    // При промена на пребарувањето, видот на листата или корисникот започнува ново барање. AbortController го прекинува претходното.
     const controller = new AbortController();
     setLoading(true);
     setError('');
@@ -29,6 +32,7 @@ export default function Explore({ mine = false }) {
       });
     return () => controller.abort();
   }, [q, mine, user]);
+  // Сортирањето работи врз копија од веќе вчитената листа според буџет, просечна оцена или датум.
   const sorted = [...trips].sort((a, b) =>
     sort === 'budget'
       ? a.budget - b.budget
@@ -38,6 +42,7 @@ export default function Explore({ mine = false }) {
   );
   return (
     <div className="container">
+      {/* На почетната страница има покана за планирање, а во личната колекција на истото место стои „Мои патувања“. */}
       {!mine ? (
         <section className="hero">
           <div className="hero-copy">
@@ -115,6 +120,7 @@ export default function Explore({ mine = false }) {
             className="search-box"
             onSubmit={(e) => {
               e.preventDefault();
+              // Со „Пребарај“ текстот од полето се запишува во URL. Празен внес го отстранува филтерот.
               setParams(input.trim() ? { q: input.trim() } : {});
             }}
           >
@@ -150,6 +156,7 @@ export default function Explore({ mine = false }) {
           </div>
         )}
         <ErrorMessage>{error}</ErrorMessage>
+        {/* При вчитување се прикажува индикатор, а потоа по една картичка за секој резултат. Празната листа прикажува совет. */}
         {loading ? (
           <Loading />
         ) : (

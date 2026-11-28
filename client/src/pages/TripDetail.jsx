@@ -26,6 +26,7 @@ import {
   mapsUrl,
 } from '../utils/format.js';
 import { ErrorMessage, Loading, Empty, Modal, Cover } from '../components/UI.jsx';
+import { AuthorAvatar, TripPhotos } from '../components/Photos.jsx';
 import ChildForm from '../components/ChildForm.jsx';
 import BudgetChart from '../components/BudgetChart.jsx';
 import { WeatherPanel } from './Weather.jsx';
@@ -35,12 +36,15 @@ export default function TripDetail() {
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  // tab го одредува отвореното јазиче, а modal ги содржи податоците за додавање, уредување или бришење запис.
   const [tab, setTab] = useState('plan');
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(false);
+  // По зачувување повторно се вчитуваат планот и поврзаните записи за да се ажурираат списоците, бројачите и буџетот.
   async function refresh() {
     setData(await tripService.detail(id));
   }
+  // При промена на id или на најавениот корисник, претходните детали се отстрануваат додека се вчитуваат новите.
   useEffect(() => {
     setData(null);
     setError('');
@@ -49,11 +53,13 @@ export default function TripDetail() {
       .then(setData)
       .catch((e) => setError(e.message));
   }, [id, user]);
+  // action испраќа барање за бришење запис или поставување оцена. Додека трае барањето, busy ги исклучува копчињата за потврда.
   async function action(path, method = 'DELETE', body) {
     setBusy(true);
     setError('');
     try {
       await api(path, { method, body });
+      // По бришење на патувањето се отвора личната листа. По промена на поврзан запис се освежуваат деталите за истото патување.
       if (path === `/trips/${id}` && method === 'DELETE') navigate('/my-trips');
       else {
         await refresh();
@@ -74,9 +80,12 @@ export default function TripDetail() {
       </div>
     );
   const { trip, activities, expenses, comments, ratings } = data;
+  // Споредбата на идентификаторите покажува дали најавениот корисник е сопственик. Копчињата за уредување се достапни и за администраторот.
   const owns = user?._id === trip.owner._id;
   const edit = owns || user?.role === 'admin';
+  // Оцената на најавениот корисник одредува колку ѕвезди се означени како избрани.
   const mineRating = ratings.find((r) => r.author?._id === user?._id);
+  // Записите ги делат истите копчиња, но дозволите за уредување и бришење може да се различни кај коментарите.
   const editButtons = (type, item, allowEdit = edit, allowDelete = edit) => (
     <div className="row-actions">
       {allowEdit && (
@@ -123,14 +132,15 @@ export default function TripDetail() {
           </div>
           <h1>{trip.title}</h1>
           <div className="detail-author">
-            <span className="avatar small">{trip.owner.name[0]}</span>
-            {fullName(trip.owner)}
+            <AuthorAvatar author={trip.owner} />
+            {user?.role === 'admin' ? <Link to={`/admin/profiles/${trip.owner._id}`}>{fullName(trip.owner)}</Link> : fullName(trip.owner)}
             <span className="rating">
               <Star size={14} fill="currentColor" /> {averageRating(ratings)} ({ratings.length}{' '}
               оценки)
             </span>
           </div>
         </div>
+        {/* „Извештај“ го отвора печатењето во прелистувачот. Правилата за печатење во styles.css ги прикажуваат сите јазичиња. */}
         <div className="detail-actions">
           <button className="button secondary" onClick={() => window.print()}>
             <Printer size={16} /> Извештај
@@ -174,6 +184,7 @@ export default function TripDetail() {
         </span>
       </div>
       <ErrorMessage>{error}</ErrorMessage>
+      {/* Клик на јазиче ја менува локалната состојба tab. Веќе вчитаните детали остануваат достапни. */}
       <div className="tabs" role="tablist" aria-label="Детали за патувањето">
         {[
           ['plan', 'Маршрута и план'],
@@ -193,12 +204,14 @@ export default function TripDetail() {
         ))}
       </div>
       <div className={tab === 'plan' ? 'tab-content active' : 'tab-content'}>
+        <TripPhotos key={id + (user?._id || '')} id={id} edit={edit} />
         <div className="detail-columns">
           <section className="panel route-panel">
             <div className="section-heading">
               <h2>Место по место</h2>
               <MapPin size={20} />
             </div>
+            {/* Секоја станица има своја врска до картата, а копчето под листата ја отвора целата маршрута по истиот редослед. */}
             <ol className="route-list">
               {trip.stops.map((s, i) => (
                 <li key={s._id || i}>
@@ -243,6 +256,7 @@ export default function TripDetail() {
                 </button>
               )}
             </div>
+            {/* Секоја активност се прикажува со датум и час. Копчето за додавање ја отвора формата ChildForm. */}
             {activities.length ? (
               <div className="activity-list">
                 {activities.map((a) => (
@@ -281,6 +295,7 @@ export default function TripDetail() {
               </button>
             )}
           </div>
+          {/* Од истата листа на трошоци графиконот ги пресметува збировите, а под него се гледа секој поединечен износ. */}
           <BudgetChart expenses={expenses} budget={trip.budget} />
           {expenses.length ? (
             <div className="expense-list">
@@ -310,6 +325,7 @@ export default function TripDetail() {
               {averageRating(ratings)} <Star size={30} fill="currentColor" />
             </div>
             <p className="subtle">{ratings.length} оценки од заедницата</p>
+            {/* Најавен патник може да го оцени туѓиот план. Со нов клик на ѕвезда ја менува својата претходна оцена. */}
             {user && !owns ? (
               <div className="rating-controls" aria-label="Избери оценка">
                 {[1, 2, 3, 4, 5].map((value) => (
@@ -373,9 +389,10 @@ export default function TripDetail() {
               comments.map((c) => (
                 <article className="comment" key={c._id}>
                   <div className="comment-top">
-                    <span className="avatar small">{c.author?.name?.[0] || '?'}</span>
+                    <AuthorAvatar author={c.author} />
                     <strong>{fullName(c.author)}</strong>
                     <small>{formatDate(c.createdAt)}</small>
+                    {/* Авторот и администраторот можат да го уредат коментарот. Сопственикот на патувањето може и да отстрани туѓ коментар. */}
                     {editButtons(
                       'comments',
                       c,
@@ -402,9 +419,11 @@ export default function TripDetail() {
       <div className={tab === 'weather' ? 'tab-content active' : 'tab-content'}>
         <section className="panel">
           <h2>Времето во {trip.destination}</h2>
+          {/* Главната дестинација на патувањето е почетната вредност во полето за град. */}
           <WeatherPanel initialCity={trip.destination} />
         </section>
       </div>
+      {/* deletePath отвора потврда за бришење. За додавање или уредување, ChildForm ги добива типот и податоците за записот. */}
       {modal && (
         <Modal
           title={

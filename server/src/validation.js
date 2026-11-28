@@ -1,5 +1,14 @@
 import { z } from 'zod';
 const text = (min, max) => z.string().trim().min(min).max(max);
+const email = text(3, 150).email().toLowerCase();
+// Истите правила важат за нова сметка и за нова лозинка. bcrypt обработува најмногу 72 бајти.
+const newPassword = z
+  .string()
+  .min(8)
+  .max(72)
+  .regex(/^(?=.*[A-Za-z])(?=.*\d).+$/, 'Лозинката мора да содржи буква и број.')
+  .refine((value) => Buffer.byteLength(value, 'utf8') <= 72, 'Лозинката е подолга од 72 бајти.');
+// Освен форматот, се проверува дали наведениот календарски датум навистина постои.
 const date = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -11,17 +20,15 @@ export const schemas = {
   register: z.object({
     name: text(2, 60),
     surname: text(2, 60),
-    email: text(3, 150).email().toLowerCase(),
-    password: z
-      .string()
-      .min(8)
-      .max(72)
-      .regex(/^(?=.*[A-Za-z])(?=.*\d).+$/, 'Лозинката мора да содржи буква и број.'),
+    email,
+    password: newPassword,
   }),
   login: z.object({
-    email: text(3, 150).email().toLowerCase(),
+    email,
     password: z.string().min(1).max(72),
   }),
+  forgotPassword: z.object({ email }),
+  resetPassword: z.object({ token: z.string().regex(/^[0-9a-f]{64}$/), password: newPassword }),
   trip: z
     .object({
       title: text(3, 100),
@@ -57,6 +64,7 @@ export const schemas = {
   user: z.object({ name: text(2, 60), surname: text(2, 60), role: z.enum(['user', 'admin']) }),
   rating: z.object({ value: z.number().int().min(1).max(5) }),
 };
+// Само проверените и нормализирани полиња од барањето стигнуваат до контролерот.
 export const validate = (name) => (req, res, next) => {
   const result = schemas[name].safeParse(req.body);
   if (!result.success)

@@ -1,4 +1,5 @@
 import { fail } from '../validation.js';
+// Ограниченото време за одговор спречува бескрајно чекање на надворешната услуга.
 async function external(url) {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
@@ -8,6 +9,7 @@ async function external(url) {
     throw fail(502, 'Временската услуга моментално не е достапна. Обидете се повторно.');
   }
 }
+// Од името на градот прво се добиваат координати, а потоа седумдневна прогноза.
 export async function weather(req, res) {
   const city = req.query.city;
   if (typeof city !== 'string' || city.trim().length < 2 || city.length > 100)

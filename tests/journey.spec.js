@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-test('Create, publish, plan, budget, comment and remove a trip; mobile layout', async ({
+test('Создавање и објавување патување, планирање, буџет, коментирање, бришење и приказ на телефон', async ({
   page,
 }, testInfo) => {
   const errors = [];
@@ -76,7 +76,7 @@ test('Create, publish, plan, budget, comment and remove a trip; mobile layout', 
   await expect(page.getByRole('alert')).toContainText('не е пронајдено');
   expect(errors).toEqual([]);
 });
-test('Guest search, browser history and responsive home', async ({ page }, testInfo) => {
+test('Пребарување како гостин, историја на прелистувачот и приспособлив приказ на почетната страница', async ({ page }, testInfo) => {
   await page.goto('/');
   await expect(page.locator('.trip-card')).toHaveCount(3);
   await page.getByRole('textbox', { name: 'Пребарај патувања' }).fill('Rome');

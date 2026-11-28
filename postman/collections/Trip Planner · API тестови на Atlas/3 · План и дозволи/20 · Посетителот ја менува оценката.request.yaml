@@ -1,0 +1,31 @@
+$kind: http-request
+name: 20 · Посетителот ја менува оценката на пет
+description: Постои една оценка за парот автор и патување.
+url: "{{baseUrl}}/trips/{{tripId}}/ratings"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "value": 5
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{reviewerToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('reviewerToken') || !pm.collectionVariables.get('tripId') || !pm.collectionVariables.get('ratingId')) { throw new Error('Недостасува резултат од претходно барање. Изврши од почеток.'); }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const d=pm.response.json();
+      const get=key=>pm.collectionVariables.get(key);
+      const save=(key,val)=>pm.collectionVariables.set(key,val);
+      const eq=(actual,expected)=>pm.expect(actual).to.eql(expected);
+      pm.test('Точна вредност и идентитет на оценката', function () { eq(d.value,5); eq(d.author,get('reviewerId')); eq(d._id,get('ratingId'));  });
+    language: text/javascript
+order: 7000

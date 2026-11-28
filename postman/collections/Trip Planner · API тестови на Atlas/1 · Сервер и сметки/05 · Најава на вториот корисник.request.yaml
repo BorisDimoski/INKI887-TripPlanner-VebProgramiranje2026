@@ -1,0 +1,27 @@
+$kind: http-request
+description: Се најавува наменска обична сметка и се памети сесијата за следните барања.
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{{atlasLoginBody}}"
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      if (!pm.environment.get('reviewerEmail') || !pm.environment.get('reviewerPassword')) throw new Error('Внеси е-пошта и лозинка во избраната Atlas околина.');
+      pm.variables.set('atlasLoginBody', JSON.stringify({email:pm.environment.get('reviewerEmail'),password:pm.environment.get('reviewerPassword')}));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const d=pm.response.json();
+      const get=key=>pm.collectionVariables.get(key);
+      const save=(key,val)=>pm.collectionVariables.set(key,val);
+      const eq=(actual,expected)=>pm.expect(actual).to.eql(expected);
+      pm.test('Точна сметка и издаден JWT', function () { eq(d.user.role,'user'); eq(d.user.email,pm.environment.get('reviewerEmail').trim().toLowerCase()); pm.expect(d.user._id).to.match(/^[a-f0-9]{24}$/i); pm.expect(d.token).to.be.a('string').and.not.empty; pm.expect(d.user._id).not.to.eql(get('ownerId')); save('reviewerId',d.user._id); save('reviewerToken',d.token); });
+    language: text/javascript
+order: 5000

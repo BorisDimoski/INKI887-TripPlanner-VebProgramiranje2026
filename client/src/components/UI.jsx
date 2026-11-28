@@ -2,6 +2,7 @@ import { useEffect, useRef, useId, cloneElement } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, MapPin, CalendarDays, Star, X, Compass } from 'lucide-react';
 import { formatDate, tripDays, shorten, fullName } from '../utils/format.js';
+// Пораката се појавува само кога има текст за грешка. Со role="alert" ја најавува и читачот на екран.
 export function ErrorMessage({ children }) {
   return children ? (
     <div className="notice error" role="alert">
@@ -9,6 +10,7 @@ export function ErrorMessage({ children }) {
     </div>
   ) : null;
 }
+// Индикаторот се прикажува додека страницата чека одговор од серверот.
 export function Loading() {
   return (
     <div className="loading" role="status">
@@ -16,6 +18,7 @@ export function Loading() {
     </div>
   );
 }
+// Кога пребарувањето е успешно, но листата е празна, страницата предава наслов и совет за следниот чекор.
 export function Empty({ title = 'Сè уште нема записи', children }) {
   return (
     <div className="empty">
@@ -25,6 +28,7 @@ export function Empty({ title = 'Сè уште нема записи', children 
     </div>
   );
 }
+// useId создава посебна ознака за секое поле. Со cloneElement полето ги добива врските до називот и помошниот текст.
 export function Field({ label, children, hint }) {
   const id = useId();
   return (
@@ -38,6 +42,7 @@ export function Field({ label, children, hint }) {
     </label>
   );
 }
+// ref упатува на HTML-дијалогот. Ефектот го отвора при прикажување и го затвора кога компонентата се отстранува.
 export function Modal({ title, children, onClose }) {
   const ref = useRef();
   useEffect(() => {
@@ -51,6 +56,7 @@ export function Modal({ title, children, onClose }) {
       className="modal"
       onCancel={onClose}
       onClick={(e) => {
+        // Кликот на позадината го затвора дијалогот, а кликот врз полето за внес останува во формата.
         if (e.target === ref.current) onClose();
       }}
     >
@@ -64,6 +70,7 @@ export function Modal({ title, children, onClose }) {
     </dialog>
   );
 }
+// Вредноста на cover е и име на локалната SVG-илустрација за избраното патување.
 export function Cover({ type = 'lake', className = '' }) {
   return (
     <div className={`cover cover-${type} ${className}`}>
@@ -71,6 +78,7 @@ export function Cover({ type = 'lake', className = '' }) {
     </div>
   );
 }
+// Картичката води до деталите за патувањето и ги прикажува дестинацијата, авторот, траењето и оцената.
 export function TripCard({ trip }) {
   return (
     <Link to={`/trips/${trip._id}`} className="trip-card">
@@ -108,6 +116,7 @@ export function TripCard({ trip }) {
     </Link>
   );
 }
+// Страниците го делат истиот распоред за наслов. Преку children додаваат опис, а преку action можат да додадат копче.
 export function PageTitle({ eyebrow, title, children, action }) {
   return (
     <div className="page-title">

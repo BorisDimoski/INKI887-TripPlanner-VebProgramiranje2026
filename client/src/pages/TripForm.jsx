@@ -5,6 +5,7 @@ import { Trip } from '../models/index.js';
 import { api, tripService } from '../services/api.js';
 import { ErrorMessage, Field, Loading, Cover, PageTitle } from '../components/UI.jsx';
 export default function TripForm() {
+  // Формата служи и за ново патување и за уредување. Адресата за уредување го содржи id на постојното патување.
   const { id } = useParams();
   const navigate = useNavigate();
   const [trip, setTrip] = useState(new Trip());
@@ -12,6 +13,7 @@ export default function TripForm() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
+    // При уредување се вчитува постојниот план. Полињата за датум го користат само делот во формат ГГГГ-ММ-ДД.
     if (id)
       tripService
         .detail(id)
@@ -25,13 +27,16 @@ export default function TripForm() {
         .catch((e) => setError(e.message))
         .finally(() => setLoading(false));
   }, [id]);
+  // Се менува само полето со име key во копија од планот. Внесот останува во формата до зачувувањето.
   const set = (key, value) => setTrip((t) => ({ ...t, [key]: value }));
+  // Индексот ја одредува станицата на која се менува градот или местото.
   function stop(index, key, value) {
     set(
       'stops',
       trip.stops.map((s, i) => (i === index ? { ...s, [key]: value } : s)),
     );
   }
+  // Две соседни станици ги разменуваат позициите во копија од низата. Новиот редослед се користи и за маршрутата во Google Maps.
   function move(index, direction) {
     const stops = [...trip.stops];
     [stops[index], stops[index + direction]] = [stops[index + direction], stops[index]];
@@ -39,6 +44,7 @@ export default function TripForm() {
   }
   async function submit(e) {
     e.preventDefault();
+    // Почетниот и крајниот датум може да се исти. Ако крајниот е порано, формата прикажува грешка и го прекинува зачувувањето.
     if (trip.endDate < trip.startDate) {
       setError('Крајниот датум мора да биде по почетниот.');
       return;
@@ -46,6 +52,7 @@ export default function TripForm() {
     setBusy(true);
     setError('');
     try {
+      // Буџетот се испраќа како број. По успешно зачувување се отвора патувањето со идентификаторот од одговорот.
       const saved = await api(id ? `/trips/${id}` : '/trips', {
         method: id ? 'PUT' : 'POST',
         body: { ...trip, budget: Number(trip.budget) },
@@ -173,6 +180,7 @@ export default function TripForm() {
                     placeholder="Пр. Канео"
                   />
                 </Field>
+                {/* Стрелките дозволуваат поместување само во границите на листата. Планот мора да задржи барем една станица. */}
                 <div className="stop-buttons">
                   <button
                     type="button"
@@ -227,6 +235,7 @@ export default function TripForm() {
           <h2>
             <span className="step">03</span> Изглед и објавување
           </h2>
+          {/* Од трите илустрации се зачувува името на избраната. Полето под нив одредува дали планот ќе биде јавен или приватен. */}
           <div className="cover-options">
             {[
               ['lake', 'Покрај езеро'],

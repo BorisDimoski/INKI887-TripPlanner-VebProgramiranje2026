@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-test('Community rating, weather results and administrator moderation', async ({
+test('Оценки од корисниците, временска прогноза и администраторска модерација', async ({
   page,
 }, testInfo) => {
   const email = `community-${testInfo.project.name.toLowerCase()}-${Date.now()}@example.com`;
